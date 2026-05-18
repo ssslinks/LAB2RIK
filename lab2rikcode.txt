@@ -1,0 +1,298 @@
+Коди програми 
+ 
+render.js 
+const questions = [ 
+    "1. Ваш вік (число):", 
+    "2. Ваша стать:", 
+    "3. Чи користуєтесь ви соціальними мережами? (введіть Так або Ні)", 
+    "4. Яку соціальну мережу ви використовуєте найчастіше?", 
+    "5. Скільки годин на день ви проводите в соціальних мережах?", 
+    "6. Основна мета використання соціальних мереж (1–2 слова):", 
+    "7. Вплив соціальних мереж на вашу продуктивність (позитивний / негативний / 
+ніякий):", 
+    "8. Чи відволікають вас соціальні мережі від важливих справ?", 
+    "9. Вплив соціальних мереж на настрій (покращує / погіршує / не впливає):", 
+    "10. Чи намагалися ви обмежувати час у соціальних мережах?" 
+]; 
+ 
+let currentStep = 0; 
+const answers = {}; 
+ 
+const questionText = document.getElementById('question-text'); 
+const progressText = document.getElementById('progress'); 
+const answerInput = document.getElementById('answerInput'); 
+const surveyForm = document.getElementById('surveyForm'); 
+const statusMsg = document.getElementById('status'); 
+const quizContainer = document.getElementById('quiz-container'); 
+ 
+function updateQuestion() { 
+    if (currentStep < questions.length) { 
+        questionText.innerText = questions[currentStep]; 
+        progressText.innerText = `Питання ${currentStep + 1} з ${questions.length}`; 
+        answerInput.value = ''; 
+        answerInput.placeholder = "Ваша відповідь обов'язкова..."; 
+        answerInput.focus(); 
+        statusMsg.innerText = ""; // Очищуємо помилки 
+    } else { 
+        finishSurvey(); 
+    } 
+} 
+ 
+ 
+async function finishSurvey() { 
+    quizContainer.innerHTML = "<h2>Дякуємо!</h2><p>Зберігаємо ваші відповіді...</p>"; 
+    const result = await window.electronAPI.saveSurvey(answers); 
+    if (result.success) { 
+        quizContainer.innerHTML = `<h2>Готово!</h2><p style="color: green;">Результати 
+збережено в папку result</p><button onclick="window.location.reload()">Почати 
+заново</button>`; 
+    } else { 
+        quizContainer.innerHTML = `<h2>Помилка</h2><p style="color: 
+red;">${result.error}</p>`; 
+    } 
+} 
+ 
+surveyForm.addEventListener('submit', (e) => { 
+    e.preventDefault(); 
+ 
+    const val = answerInput.value.trim(); // Прибираємо зайві пробіли 
+ 
+    // 1. ПЕРЕВІРКА: Чи не порожнє поле? 
+    if (val === "") { 
+        statusMsg.style.color = "red"; 
+        statusMsg.innerText = "Будь ласка, введіть відповідь!"; 
+        return; 
+    } 
+ 
+    // 2. СПЕЦІАЛЬНА ЛОГІКА ДЛЯ 3-ГО ПИТАННЯ (індекс 2) 
+    if (currentStep === 2) { 
+        const lowerVal = val.toLowerCase(); 
+ 
+        if (lowerVal === "ні" || lowerVal === "ні" || lowerVal === "ni") { 
+            answers[`question_${currentStep + 1}`] = val; 
+            finishSurvey(); // Завершуємо опитування негайно 
+            return; 
+        } else if (lowerVal === "так" || lowerVal === "так" || lowerVal === "tak") { 
+            // Йдемо далі 
+        } else { 
+            statusMsg.style.color = "orange"; 
+            statusMsg.innerText = "Будь ласка, дайте чітку відповідь: Так або Ні"; 
+            return; 
+        } 
+    } 
+ 
+    // Зберігаємо відповідь і йдемо до наступного питання 
+    answers[`question_${currentStep + 1}`] = val; 
+    currentStep++; 
+    updateQuestion(); 
+}); 
+ 
+updateQuestion(); 
+ 
+індекс хтмл 
+ 
+<!DOCTYPE html> 
+<html lang="uk"> 
+<head> 
+    <meta charset="UTF-8"> 
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8"> 
+    <title>Опитування користувача</title> 
+    <style> 
+        body { 
+            font-family: 'Segoe UI', Helvetica, Arial, sans-serif; 
+            padding: 20px; 
+ 
+            background-color: #f0f2f5; /* Спокійний світло-сірий фон */ 
+            display: flex; 
+            justify-content: center; 
+            padding-top: 50px; 
+            color: #2d3436; 
+        } 
+ 
+        .container { 
+            max-width: 500px; 
+            width: 100%; 
+            background: white; 
+            padding: 35px; 
+            border-radius: 10px; 
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08); /* Легка, ледь помітна тінь */ 
+        } 
+ 
+        .progress { 
+            font-size: 12px; 
+            text-transform: uppercase; 
+            letter-spacing: 0.5px; 
+            color: #7f8c8d; /* Нейтральний сірий для службового тексту */ 
+            margin-bottom: 8px; 
+        } 
+ 
+        h2 { 
+            margin-top: 0; 
+            color: #455a64; /* Глибокий сіро-синій заголовок */ 
+            font-weight: 600; 
+            border-bottom: 1px solid #eee; 
+            padding-bottom: 10px; 
+        } 
+ 
+        .question-text { 
+            font-size: 18px; 
+            margin: 20px 0; 
+            color: #34495e; 
+            line-height: 1.5; 
+            min-height: 54px; 
+        } 
+ 
+        input { 
+            width: 100%; 
+            padding: 12px; 
+            border: 1px solid #cfd8dc; 
+            border-radius: 5px; 
+            box-sizing: border-box; 
+            font-size: 16px; 
+            background-color: #fff; 
+            transition: border-color 0.2s; 
+        } 
+ 
+            input:focus { 
+                border-color: #607d8b; /* Спокійний колір сталі при фокусі */ 
+                outline: none; 
+                box-shadow: 0 0 4px rgba(96, 125, 139, 0.2); 
+            } 
+ 
+        button { 
+            width: 100%; 
+            margin-top: 25px; 
+            padding: 12px; 
+            background-color: #607d8b; /* Стриманий сіро-блакитний колір (Slate Gray) 
+*/ 
+            color: white; 
+            border: none; 
+            border-radius: 5px; 
+ 
+            font-size: 16px; 
+            font-weight: 500; 
+            cursor: pointer; 
+            transition: background-color 0.2s; 
+        } 
+ 
+            button:hover { 
+                background-color: #455a64; /* Трохи темніший при наведенні */ 
+            } 
+ 
+            button:active { 
+                background-color: #37474f; 
+            } 
+ 
+        #status { 
+            margin-top: 20px; 
+            text-align: center; 
+            font-size: 14px; 
+            color: #e74c3c; /* Колір для помилок залишаємо помітним */ 
+            min-height: 20px; 
+        } 
+    </style> 
+</head> 
+<body> 
+    <div class="container" id="quiz-container"> 
+        <div class="progress" id="progress">Питання 1 з 10</div> 
+        <h2 id="question-title">Опитування</h2> 
+        <div class="question-text" id="question-text">Завантаження...</div> 
+ 
+        <form id="surveyForm"> 
+            <input type="text" id="answerInput" required placeholder="Введіть вашу 
+відповідь..." autocomplete="off"> 
+            <button type="submit" id="nextBtn">Продовжити</button> 
+        </form> 
+        <p id="status"></p> 
+    </div> 
+ 
+    <script src="renderer.js"></script> 
+</body> 
+</html>
+
+preload.js 
+const { contextBridge, ipcRenderer } = require('electron'); 
+// Ми створюємо спеціальний об'єкт 'electronAPI', який буде доступний у вікні браузера 
+contextBridge.exposeInMainWorld('electronAPI', { 
+// Функція saveSurvey відправляє сигнал 'save-survey' до main.js 
+saveSurvey: (data) => ipcRenderer.invoke('save-survey', data) 
+});  
+ 
+const { app, BrowserWindow, ipcMain } = require('electron'); 
+const path = require('path'); 
+const fs = require('fs'); 
+ 
+function createWindow() { 
+    // Створення вікна браузера 
+    const win = new BrowserWindow({ 
+        width: 800, 
+        height: 600, 
+        webPreferences: { 
+            // Підключаємо файл preload.js для безпеки 
+            preload: path.join(__dirname, 'preload.js'), 
+            // Вимикаємо прямий доступ до Node.js з інтерфейсу (стандарт безпеки) 
+            nodeIntegration: false, 
+            contextIsolation: true 
+        } 
+    }); 
+ 
+    // Завантаження файлу інтерфейсу 
+    win.loadFile('index.html'); 
+} 
+ 
+// Слухаємо команду 'save-survey' від інтерфейсу 
+ipcMain.handle('save-survey', async (event, data) => { 
+    try { 
+        // 1. Визначаємо шлях до папки "result" 
+        // __dirname — це папка, де лежить ваш main.js (D:\лабки крамов\lab2) 
+        const folderPath = path.join(__dirname, 'result'); 
+ 
+        // 2. Перевіряємо, чи існує ця папка. Якщо ні — створюємо її! 
+        if (!fs.existsSync(folderPath)) { 
+            fs.mkdirSync(folderPath); 
+        } 
+ 
+        // 3. Формуємо ім'я файлу з поточною датою 
+        const fileName = `rezultat_${Date.now()}.json`; 
+ 
+        // 4. Повний шлях: папка result + ім'я файлу 
+        const filePath = path.join(folderPath, fileName); 
+ 
+        // 5. Записуємо дані у файл 
+        fs.writeFileSync(filePath, JSON.stringify(data, null, 2), 'utf-8'); 
+ 
+        // Повертаємо успішний результат назад у вікно 
+        return { success: true, path: filePath }; 
+    } catch (error) { 
+        // Якщо сталася помилка, повертаємо її 
+        return { success: false, error: error.message }; 
+    } 
+}); 
+ 
+// Коли Electron готовий, створюємо вікно 
+app.whenReady().then(createWindow); 
+ 
+// Коли всі вікна закриті — закриваємо програму 
+app.on('window-all-closed', () => { 
+    if (process.platform !== 'darwin') app.quit(); 
+});
+
+package.json 
+{ 
+"name": "lab2", 
+"version": "1.0.0", 
+"description": "", 
+"main": "main.js", 
+"scripts": { 
+"start": "electron .",  
+ 
+        "test": "echo \"Error: no test specified\" && exit 1" 
+    }, 
+    "keywords": [], 
+    "author": "", 
+    "license": "ISC", 
+    "type": "commonjs", 
+    "devDependencies": { 
+        "electron": "^40.4.1" 
+    } 
+}
